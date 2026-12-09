@@ -563,6 +563,29 @@ not only the fixtures.
   too, so the rest of the wiring cannot be missed. Pinned by
   `tests/test_browser.py::test_a_chapter_that_loads_before_the_shell_is_still_wired`,
   which *forces* the race by delaying `reader.js` instead of waiting for it.
+- **A parser upgrade renumbered every stored anchor.** epubx 0.2.3 reported a
+  document's `<head><title>` as a paragraph, so a chapter's prose began at
+  `b0002`; 0.2.4 leaves `<head>` out of the prose (its release note says so), so
+  every ordinal in every chapter moved down by one. A block id is what a
+  highlight and a reading position are stored *as* — `c0007/b0012`, positional
+  by design (SPEC principle 5) — and the reader resolves one by matching that
+  block's text inside the served document, so an id one block high named a
+  paragraph that does not contain the selection: nobody saw an error, the mark
+  was simply not painted, and the reader was told `本章有 N 条高亮未能定位`. The
+  whole carried-over library was in that state (72 highlights, 8 positions;
+  measured chapter by chapter against both parsers — `blocks(0.2.4) ==
+  blocks(0.2.3)[1:]` for all 27 chapters involved). Repaired by
+  `scripts/retarget_blocks.py`: it re-anchors a highlight by its own
+  `selected_text` (the stored ordinal only breaks ties) and moves a position by
+  the chapter's measured delta, backs the database up first, and records the
+  numbering in `PRAGMA user_version` so it cannot run twice and shift what it
+  just fixed. After the run, 72 of 72 highlights name a block whose text
+  contains their selection; two of them had been off by more than one block
+  already — ids written by an even earlier parser — and the text match repaired
+  those too. Pinned by `tests/test_retarget_blocks.py`, which also pins the
+  dry run and the second-run guard. The rule for next time: a stored id that
+  encodes a parser's output is versioned with the parser, and an upgrade that
+  touches block extraction is a data migration, not a dependency bump.
 
 ## How to avoid adding to this list
 
@@ -581,7 +604,12 @@ not only the fixtures.
    paragraph here is one text node; a paragraph there is prose between `<small>`
    and `<sup>`. A range API — `surroundContents` — is where that difference
    surfaces, and it throws rather than telling anyone.
-6. **A missing id is not a missing target.** A book's headings may carry none at
+6. **A stored id is not a fact about the book.** An id that encodes what a
+   parser emitted (a block ordinal) changes when the parser does, and nothing
+   fails loudly: the row is still well-formed, it just names something else.
+   Version it with the parser and migrate the rows (the near miss above), or
+   store something the book itself carries.
+7. **A missing id is not a missing target.** A book's headings may carry none at
    all, and its contents then names a section by the heading's own text — the
    very text the outline took the label from. Look for the identity the book
    *does* carry before concluding there is nothing to point at (entry 5).

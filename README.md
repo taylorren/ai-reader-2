@@ -24,6 +24,16 @@ uv run pytest -q
 own test runner — no npm, no build step, no jsdom — and skips them cleanly when
 `node` is not installed. `node --test "tests/js/*.test.js"` runs them directly.
 
+**Upgrading epubx.** A stored block id (`c0007/b0012`) encodes the ordinal that
+parser emitted, so a version that changes block extraction renumbers every
+anchor: highlights then name a paragraph that does not contain their text, and
+the reader reports them unlocated rather than losing them. epubx 0.2.4 dropped
+`<head><title>` from the prose and did exactly that, so the ids are versioned
+with the parser — `scripts/retarget_blocks.py` reports what a numbering change
+would move and, with `--apply`, backs the database up and rewrites the rows
+(see PITFALLS, "Near misses"). Run it after any epubx upgrade that touches
+block extraction.
+
 `tests/test_browser.py` drives the app in a real browser (Playwright) for the
 things a stub DOM cannot see: a toast's *computed* opacity, a saved mark painted
 into the book's own document, a book's own `<script>` not running, a mark on the
