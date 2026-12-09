@@ -32,7 +32,10 @@ the reader reports them unlocated rather than losing them. epubx 0.2.4 dropped
 with the parser — `scripts/retarget_blocks.py` reports what a numbering change
 would move and, with `--apply`, backs the database up and rewrites the rows
 (see PITFALLS, "Near misses"). Run it after any epubx upgrade that touches
-block extraction.
+block extraction, with the service **stopped**: a process that is still up keeps
+the old parser in memory and its parsed books in the cache, so a reading
+position written during the run would be shifted along with the ones it was
+meant to fix. Stop, migrate, start.
 
 `tests/test_browser.py` drives the app in a real browser (Playwright) for the
 things a stub DOM cannot see: a toast's *computed* opacity, a saved mark painted
