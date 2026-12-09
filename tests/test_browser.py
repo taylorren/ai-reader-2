@@ -56,6 +56,7 @@ import httpx  # noqa: E402
 
 from fixtures import (  # noqa: E402
     write_epub,
+    write_reciprocal_note_epub,
     write_inline_epub,
     write_latex_epub,
     write_long_epub,
@@ -115,6 +116,31 @@ def browser():
             pytest.skip(f"playwright's browser is not installed: {error}")
         yield instance
         instance.close()
+
+
+def test_reciprocal_footnote_pops_up_and_return_link_stays_native(base_url, browser, isolated):
+    slug = upload_book(base_url, write_reciprocal_note_epub(isolated / "notes.epub"))
+    page = browser.new_page()
+    try:
+        page.goto(f"{base_url}/read/{quote(slug)}/0")
+        frame = page.frame_locator("#chapter-frame")
+        marker = frame.locator("#note1[data-edge]")
+        marker.wait_for()
+        before = frame.locator("body").evaluate("el => el.ownerDocument.defaultView.location.href")
+        marker.click()
+        popup = page.locator("#footnote-popup")
+        sync_api.expect(popup).to_be_visible()
+        sync_api.expect(popup.locator(".popup-note")).to_have_text(
+            "A comparative study of Britain and Ireland.")
+        assert frame.locator("body").evaluate(
+            "el => el.ownerDocument.defaultView.location.href") == before
+        assert frame.locator("#note1n").get_attribute("data-edge") is None
+        frame.locator("#note1n").click()
+        sync_api.expect(popup).to_be_hidden()
+        assert frame.locator("body").evaluate(
+            "el => el.ownerDocument.defaultView.location.hash") == "#note1"
+    finally:
+        page.close()
 
 
 # -- helpers ----------------------------------------------------------------

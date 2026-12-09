@@ -120,7 +120,7 @@ COUNTING_CHAPTER = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 
-def write_epub(path, title: str | None = None) -> Path:
+def write_epub(path, title: str | None = None, chapter_1: str = CHAPTER_1) -> Path:
     """A two-chapter book with footnotes, an image, CSS, a cover and a nav TOC.
 
     `title` overrides the OPF's `<dc:title>`. The slug is the title verbatim,
@@ -140,11 +140,27 @@ def write_epub(path, title: str | None = None) -> Path:
         zf.writestr("OEBPS/content.opf", opf)
         zf.writestr("OEBPS/nav.xhtml", NAV)
         zf.writestr("OEBPS/style.css", "body { margin: 0; }")
-        zf.writestr("OEBPS/ch1.xhtml", CHAPTER_1)
+        zf.writestr("OEBPS/ch1.xhtml", chapter_1)
         zf.writestr("OEBPS/ch2.xhtml", CHAPTER_2)
         zf.writestr("OEBPS/img/cover.jpg", JPEG)
         zf.writestr("OEBPS/img/plate one.png", PNG)
     return Path(path)
+
+
+RECIPROCAL_CHAPTER = """<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><title>Introduction</title></head><body>
+<p>欧洲在中世纪早期还没有诞生。公元1000年的时候，并没有一种共同的身份认同<sup><a href="ch1.xhtml#note1n" id="note1">[1]</a></sup>能把西班牙和俄罗斯联系在一起。</p>
+<p>Ordinary prose continues here, making this a text chapter rather than a
+picture book, with enough words to pass the detector's minimum text length.</p>
+<p><a href="ch1.xhtml#note1" id="note1n">[1]</a> A comparative study of Britain and Ireland.</p>
+</body></html>
+"""
+
+
+def write_reciprocal_note_epub(path, chapter=RECIPROCAL_CHAPTER) -> Path:
+    """罗马帝国的遗产: a superscript marker and its reciprocal return link."""
+    return write_epub(path, chapter_1=chapter)
 
 
 def write_counting_epub(path, text: str = "Hello world 汉字") -> Path:

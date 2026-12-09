@@ -11,6 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fixtures import (  # noqa: E402
     write_epub,
+    RECIPROCAL_CHAPTER,
+    write_reciprocal_note_epub,
     write_multiblock_note_epub,
     write_photoinsert_epub,
     write_sectioned_epub,
@@ -178,6 +180,38 @@ def test_footnote_edges_cover_the_three_shapes(book):
         "#local-note", "ch2.xhtml#endnote-1", "ch2.xhtml#no-such-note",
     ]
     assert [e["text"] for e in edges] == ["1", "2", "3"]
+
+
+def test_reciprocal_superscript_marker_opens_note_not_body(tmp_path):
+    opened = Book.open(write_reciprocal_note_epub(tmp_path / "notes.epub"))
+    try:
+        edges = opened.footnotes(0)
+        assert len(edges) == 1
+        edge = edges[0]
+        assert edge["href"] == "ch1.xhtml#note1n"
+        assert edge["text"] == "[1]"
+        assert edge["resolved"] is True
+        assert edge["target_chapter"] == 0
+        assert edge["target_href"] == "OEBPS/ch1.xhtml"
+        assert edge["target_anchor"] == "note1n"
+        assert edge["target_text"] == "[1] A comparative study of Britain and Ireland."
+        assert opened.resource("OEBPS/ch1.xhtml").read().decode() == RECIPROCAL_CHAPTER
+    finally:
+        opened.close()
+
+
+@pytest.mark.parametrize("chapter", [
+    RECIPROCAL_CHAPTER.replace("<sup>", "<span>").replace("</sup>", "</span>"),
+    RECIPROCAL_CHAPTER.replace('href="ch1.xhtml#note1n"', 'href="ch2.xhtml#note1n"'),
+    RECIPROCAL_CHAPTER.replace('id="note1n">[1]</a>', 'id="note1n">[2]</a>'),
+    RECIPROCAL_CHAPTER.replace('id="note1n">[1]</a>', 'id="different">[1]</a>'),
+])
+def test_reciprocal_repair_requires_local_matching_superscript_pair(tmp_path, chapter):
+    opened = Book.open(write_reciprocal_note_epub(tmp_path / "notes.epub", chapter))
+    try:
+        assert "ch1.xhtml#note1n" not in [edge["href"] for edge in opened.footnotes(0)]
+    finally:
+        opened.close()
 
 
 def test_in_chapter_edge_resolves_locally(book):

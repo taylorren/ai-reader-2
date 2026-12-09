@@ -14,7 +14,9 @@ asks the book, never the exception (principle 7).
 from __future__ import annotations
 
 import os
+import posixpath
 import zipfile
+from urllib.parse import unquote, urlsplit
 
 import epubx
 
@@ -356,12 +358,17 @@ class Book:
         is gathered whole by the library) and the target's book-internal
         path, so a reader opens a note without fetching a rendered page.
         Markers the library cannot recognize yield no edges; the book's own
-        links still work natively.
+        links still work natively, except for the narrowly verified reciprocal
+        superscript pair repaired below (epubx reverses that edge).
         """
         if self._book is None:
             return []
         edges = []
+        repairs = self._reciprocal_note_repairs(index)
         for note in self._book.chapters[index].footnotes:
+            if note.href in repairs:
+                edges.append(repairs[note.href])
+                continue
             target_href = None
             target_anchor = None
             if note.target_id is not None:
@@ -379,6 +386,81 @@ class Book:
                 "target_text": note.note_text,
             })
         return edges
+
+    def _reciprocal_note_repairs(self, index: int) -> dict[str, dict]:
+        """Repair reversed same-page edges in Calibre's note1/note1n shape.
+
+        epubx 0.2.4 still recognizes #note1 (the return link), but not #note1n
+        (the actual marker). Require a reciprocal pair, matching numeric labels,
+        a superscript marker and a note paragraph opening with its return link.
+        Ordinary links and already recognized forward edges are left alone.
+        """
+        chapter = self._book.chapters[index]
+        notes = chapter.footnotes
+        if not notes:
+            return {}
+        root = self._book.read_parsed(chapter.href)
+        if root is None:
+            return {}
+        elements = {el.get("id"): el for el in root.iter() if el.get("id")}
+        known = {note.href for note in notes}
+
+        def local_id(href):
+            parts = urlsplit(href)
+            if parts.scheme or parts.netloc or not parts.fragment:
+                return None
+            if parts.path:
+                path = posixpath.normpath(posixpath.join(
+                    posixpath.dirname(chapter.href), unquote(parts.path)))
+                if path != chapter.href:
+                    return None
+            return unquote(parts.fragment)
+
+        def tag(element):
+            return element.tag.rsplit("}", 1)[-1] if isinstance(element.tag, str) else ""
+
+        repairs = {}
+        for note in notes:
+            marker_id = local_id(note.href)
+            marker = elements.get(marker_id)
+            if marker is None or tag(marker) != "a":
+                continue
+            href = marker.get("href") or ""
+            if href in known:
+                continue
+            target_id = local_id(href)
+            target = elements.get(target_id)
+            if target is None or tag(target) != "a":
+                continue
+            if target.get("href") != note.href:
+                continue
+            if local_id(target.get("href")) != marker.get("id"):
+                continue
+            label = "".join(marker.itertext()).strip()
+            digits = label.strip("[]［］")
+            if not digits.isdecimal() or "".join(target.itertext()).strip() != label:
+                continue
+            if not any(tag(parent) == "sup" for parent in marker.iterancestors()):
+                continue
+            paragraph = target.getparent()
+            if tag(paragraph) != "p" or len(paragraph) == 0 or paragraph[0] is not target:
+                continue
+            if (paragraph.text or "").strip():
+                continue
+            text = " ".join("".join(paragraph.itertext()).split())
+            if text == label:
+                continue
+            repairs[note.href] = {
+                "block_id": note.target_id,
+                "text": label,
+                "href": href,
+                "resolved": True,
+                "target_chapter": index,
+                "target_href": chapter.href,
+                "target_anchor": target_id,
+                "target_text": text,
+            }
+        return repairs
 
     # -- lifecycle -----------------------------------------------------------
 
