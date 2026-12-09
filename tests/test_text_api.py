@@ -15,12 +15,15 @@ def test_the_text_api_returns_prose_and_its_blocks(isolated_client, isolated,
     assert payload["char_count"] > 0
 
     block_ids = [block["id"] for block in payload["blocks"]]
-    assert "c0000/b0003" in block_ids  # the paragraph with the plate
+    assert "c0000/b0002" in block_ids  # the paragraph with the plate
     # Blocks carry their text, so the reader can locate them in the frame.
-    paragraph = next(b for b in payload["blocks"] if b["id"] == "c0000/b0003")
+    paragraph = next(b for b in payload["blocks"] if b["id"] == "c0000/b0002")
     assert paragraph["text"].startswith("The first paragraph mentions a plate")
-    # The heading carries the DOM id the book itself declares.
-    heading = next(b for b in payload["blocks"] if b["id"] == "c0000/b0002")
+    # The heading carries the DOM id the book itself declares. It is the first
+    # block the document yields: epubx 0.2.4 stopped reporting `<head>`'s
+    # `<title>` as prose, so every ordinal is one lower than it was under
+    # 0.2.3, where the title's own text was b0001.
+    heading = next(b for b in payload["blocks"] if b["id"] == "c0000/b0001")
     assert heading["dom_ids"] == ["top"]
 
     # `?text=1` hands over the chapter as one string, for a caller that wants
@@ -70,6 +73,6 @@ def test_a_text_less_paragraph_does_not_break_the_text_api(isolated_client,
     assert all(block["text"] for block in payload["blocks"])
     # And it does not renumber its neighbours: these are the ids stored
     # highlights and the rest of the suite already depend on.
-    assert "c0000/b0002" in ids   # the heading
-    assert "c0000/b0003" in ids   # the paragraph with the plate
+    assert "c0000/b0001" in ids   # the heading
+    assert "c0000/b0002" in ids   # the paragraph with the plate
 

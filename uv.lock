@@ -33,7 +33,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "bleach" },
-    { name = "epub-extended", specifier = ">=0.2.1" },
+    { name = "epub-extended", specifier = ">=0.2.4" },
     { name = "fastapi", specifier = ">=0.121.2" },
     { name = "httpx", specifier = ">=0.27.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
@@ -123,14 +123,14 @@ wheels = [
 
 [[package]]
 name = "epub-extended"
-version = "0.2.3"
+version = "0.2.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "lxml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/76/22/ebc43e52c2d3f7702a014ab200c087517377094d7782b84722a2a187cc1b/epub_extended-0.2.3.tar.gz", hash = "sha256:926c1b25d1e132b06a0fb4873758fab8c008887e95b8bb5595657817fd07fc15", size = 84329, upload-time = "2026-10-30T08:49:09.091Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/47/7c/be81449209d20e87d77d0db6f9603a2e5605372f0bfef5ecfa05d30ee391/epub_extended-0.2.4.tar.gz", hash = "sha256:283f941d0ea8835863efa56f063bc3eb2d0e3febb17021655d91aa1a9e5fca16", size = 87914, upload-time = "2026-12-09T03:19:16.381Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/97/9a/673a938106591243796803efd1f32cad6a46322ef2d6bb8aa701eccac4f6/epub_extended-0.2.3-py3-none-any.whl", hash = "sha256:6f67b01def3f2bedd9a4be0cb0c3c48865af0750be3c90cfd378502e67696de7", size = 39789, upload-time = "2026-10-30T08:49:07.786Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/9f/c67d0fd3e0f94d707516d9ba70c31d128d0e7d2bf5c335cd901a175da943/epub_extended-0.2.4-py3-none-any.whl", hash = "sha256:e02f8f63b52fadaf9b77269ab8d81ad091d615e2611f39277e1d4af761852472", size = 40285, upload-time = "2026-12-09T03:19:15.265Z" },
 ]
 
 [[package]]
